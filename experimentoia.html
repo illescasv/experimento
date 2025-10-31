@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat Tutor</title>
+<style>
+body { font-family: Arial; background:#0f111a; color:#e0e0e0; display:flex; justify-content:center; align-items:center; height:100vh; margin:0;}
+.chatbox { background:#1e1e2f; padding:1rem; border-radius:10px; width:400px; max-width:90%; }
+.messages { max-height:300px; overflow-y:auto; margin-bottom:1rem; }
+.user, .bot { padding:0.5rem; border-radius:5px; margin:0.3rem 0; }
+.user { background:#3a3a5c; }
+.bot { background:#2a2a40; }
+input { flex:1; padding:0.5rem; border-radius:5px; border:none; }
+button { padding:0.5rem 1rem; margin-left:0.5rem; border-radius:5px; border:none; background:#4b6cf1; color:white; cursor:pointer; }
+form { display:flex; }
+</style>
+</head>
+<body>
+<div class="chatbox">
+  <div class="messages" id="messages"></div>
+  <form id="chatForm">
+    <input type="text" id="userInput" placeholder="Escribe algo..." required>
+    <button type="submit">Enviar</button>
+  </form>
+</div>
+
+<script>
+const apiKey = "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"; // <-- reemplaza esto con tu key
+const messagesDiv = document.getElementById("messages");
+const form = document.getElementById("chatForm");
+
+let conversation = [
+  { role: "system", content: "Eres un tutor de programación que guía al estudiante, no le das soluciones completas." }
+];
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("userInput");
+  const userMessage = input.value;
+  messagesDiv.innerHTML += `<div class="user"><b>Tú:</b> ${userMessage}</div>`;
+  input.value = "";
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+  conversation.push({ role: "user", content: userMessage });
+
+  try {
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: "gpt-4-mini",
+        messages: conversation,
+        max_tokens: 500
+      })
+    });
+
+    const data = await res.json();
+    const botMessage = data.choices?.[0]?.message?.content || "No pude generar respuesta.";
+    conversation.push({ role: "assistant", content: botMessage });
+    messagesDiv.innerHTML += `<div class="bot"><b>IA:</b> ${botMessage}</div>`;
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+  } catch {
+    messagesDiv.innerHTML += `<div class="bot"><b>IA:</b> Error contactando al tutor.</div>`;
+  }
+};
+</script>
+</body>
+</html>
